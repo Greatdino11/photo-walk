@@ -1,0 +1,12 @@
+# Netlify caching rules
+# Photos rarely change: cache them for a week.
+/photos/*
+  Cache-Control: public, max-age=604800
+
+# Page, script and styles: always check for a newer version, so edits show up right away.
+/*.html
+  Cache-Control: public, max-age=0, must-revalidate
+/*.js
+  Cache-Control: public, max-age=0, must-revalidate
+/*.css
+  Cache-Control: public, max-age=0, must-revalidate
