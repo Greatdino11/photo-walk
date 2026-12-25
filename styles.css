@@ -44,6 +44,7 @@ img { display: block; max-width: 100%; }
 .skip { position: absolute; left: -9999px; }
 .skip:focus { left: var(--pad); top: 8px; z-index: 100; background: var(--paper); padding: 8px 12px; }
 :focus-visible { outline: 1.5px solid var(--ink); outline-offset: 4px; }
+.quiet:focus-visible { outline: none; }
 
 /* ── Header ───────────────────────────── */
 .top {

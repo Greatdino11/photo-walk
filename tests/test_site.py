@@ -142,6 +142,28 @@ class SiteTest(unittest.TestCase):
         self.assertLessEqual(page.evaluate("document.documentElement.scrollWidth"), 390)
         self.walk_through(page)
 
+    def test_no_box_around_a_photo_after_closing_it(self):
+        page = self.open()
+        page.keyboard.press("ArrowRight")
+        page.wait_for_function("document.querySelector('#walk-num').textContent.startsWith('01')")
+        page.wait_for_timeout(1500)
+
+        def outline_after_closing(open_photo):
+            open_photo()
+            page.wait_for_selector("#viewer:not([hidden])")
+            page.keyboard.press("Escape")
+            page.wait_for_selector("#viewer", state="hidden")
+            return page.evaluate("getComputedStyle(document.activeElement).outlineStyle")
+
+        self.assertEqual(outline_after_closing(lambda: page.mouse.click(640, 400)), "none")
+        # People who opened it with the keyboard still need to see where they are.
+        self.assertEqual(outline_after_closing(lambda: page.keyboard.press("Enter")), "solid")
+        page.click("[data-view=sheet]")
+        self.assertEqual(outline_after_closing(page.locator("#sheet-grid .frame").first.click), "none")
+        page.keyboard.press("Tab")
+        self.assertEqual(page.evaluate("getComputedStyle(document.activeElement).outlineStyle"), "solid")
+        self.assertEqual(self.errors, [])
+
     def test_contact_sheet_and_viewer(self):
         page = self.open()
         page.click("[data-view=sheet]")

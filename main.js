@@ -81,7 +81,7 @@
     track.insertBefore(cap, closing);
     track.insertBefore(el, cap);
     const s = { id, el, img, cap, x: 0, w: 0, inL: 0, inR: 0 };
-    el.addEventListener("click", () => openViewer(id, true, shotSource(s), "walk"));
+    el.addEventListener("click", (e) => openViewer(id, true, shotSource(s), "walk", e.detail === 0));   // 0: Enter or space, not a click
     return s;
   });
 
@@ -434,7 +434,7 @@
     const img = document.createElement("img");
     img.src = `photos/thumb/${id}.jpg`; img.alt = ""; img.loading = "lazy"; img.width = p.w; img.height = p.h;
     btn.append(img);
-    btn.addEventListener("click", () => openViewer(id, true, img, "sheet"));
+    btn.addEventListener("click", (e) => openViewer(id, true, img, "sheet", e.detail === 0));
     const cap = document.createElement("figcaption");
     cap.className = "label";
     cap.innerHTML = "<b></b>";
@@ -459,7 +459,7 @@
      VIEWER: the photo grows out of whatever you clicked
      ════════════════════════════════════════════════════════ */
   const viewer = $("#viewer"), vImg = $("#v-img"), vBack = $("#v-back");
-  let showing = null, openedId = null, origin = null, source = null, openedHere = false, lastFocus = null, isClosing = false;
+  let showing = null, openedId = null, origin = null, source = null, openedHere = false, lastFocus = null, byKeyboard = false, isClosing = false;
 
   function showInViewer(id, from) {
     const p = PHOTOS[id];
@@ -483,8 +483,19 @@
     const frames = [{ transform: t }, { transform: "none" }];
     return vImg.animate(reverse ? frames.reverse() : frames, { duration: reverse ? 520 : 700, easing: EASE, fill: "both" });
   }
-  function openViewer(id, push, from, how) {
+  // closing puts focus back on the photo, so people using a keyboard or a screen reader keep their place.
+  // after a click that focus stays invisible; otherwise Esc makes the browser draw a box around the photo.
+  function focusBack(el) {
+    el.classList.toggle("quiet", !byKeyboard);
+    el.focus({ preventScroll: true });
+    el.addEventListener("blur", function left() {
+      if (document.activeElement === el) return;   // only the window lost focus, not the photo
+      el.classList.remove("quiet"); el.removeEventListener("blur", left);
+    });
+  }
+  function openViewer(id, push, from, how, keyboard) {
     if (!PHOTOS[id]) return;
+    byKeyboard = !!keyboard;
     if (viewer.hidden) lastFocus = document.activeElement;
     source = from || null; origin = how || "walk"; openedId = id;
     showInViewer(id, from);
@@ -543,7 +554,7 @@
       fadeBack();
       after(vImg.animate([{ opacity: 1 }, { opacity: 0 }], { duration: 300, fill: "forwards" }), finishClose);
     } else finishClose();
-    focusAfter?.focus?.({ preventScroll: true });
+    if (focusAfter) focusBack(focusAfter);
   }
   $("#v-prev").addEventListener("click", () => step(-1));
   $("#v-next").addEventListener("click", () => step(1));
