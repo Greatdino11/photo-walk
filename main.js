@@ -403,7 +403,7 @@
     if (Math.abs(want - next) < 0.05) next = want;
     const { near, frame } = apply(next);
     if (useCurve && dirty) dirty = drawCurve(now || performance.now());
-    current = frame;
+    current = pos < posFor(0) / 2 ? -1 : frame;    // still on the title: the next photo is the first one
     $("#walk-progress").style.width = prog * 100 + "%";
     if (frame !== shown) {
       shown = frame;

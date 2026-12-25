@@ -69,11 +69,28 @@ class SiteTest(unittest.TestCase):
         page.wait_for_function("!document.documentElement.classList.contains('loading')")
         return page
 
+    def press_right(self, page):
+        """One press, then wait until the page has stopped scrolling for a dozen frames."""
+        page.keyboard.press("ArrowRight")
+        page.evaluate("""new Promise(done => {
+            let last = -1, still = 0;
+            (function frame() {
+                still = scrollY > 0 && scrollY === last ? still + 1 : 0;
+                last = scrollY;
+                still >= 12 ? done() : requestAnimationFrame(frame);
+            })();
+        })""")
+
     def walk_through(self, page):
         for n in range(1, len(COLORS) + 1):
-            page.keyboard.press("ArrowRight")
+            self.press_right(page)
             page.wait_for_function(f"document.querySelector('#walk-num').textContent.startsWith('0{n} ')", timeout=20000)
         self.assertEqual(self.errors, [])
+
+    def test_right_arrow_from_the_title_stops_at_the_first_photo(self):
+        page = self.open(reduced_motion="reduce")
+        self.press_right(page)
+        self.assertTrue(page.text_content("#walk-num").startswith("01 "), page.text_content("#walk-num"))
 
     def test_three_sizes_with_nothing_hidden_inside(self):
         for folder, side in add_photos.SIZES.items():
