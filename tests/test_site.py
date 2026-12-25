@@ -4,6 +4,7 @@
 # ///
 """Builds the site from made-up photos, then walks through it in Chrome."""
 import http.server
+import io
 import shutil
 import sys
 import tempfile
@@ -12,7 +13,7 @@ import unittest
 from functools import partial
 from pathlib import Path
 
-from PIL import Image
+from PIL import Image, ImageChops
 from playwright.sync_api import sync_playwright
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -117,6 +118,19 @@ class SiteTest(unittest.TestCase):
         page = self.open()
         self.assertTrue(page.evaluate("document.body.classList.contains('curved')"), "WebGL should be on in this test")
         self.walk_through(page)
+
+    def test_no_hard_line_where_photos_meet(self):
+        page = self.open()
+        worst = 0
+        for part in range(20, 81, 5):                        # the title and the closing panel are outside this range
+            page.evaluate(f"""scrollTo({{ behavior: "instant",
+                top: (document.querySelector("#walk").offsetHeight - innerHeight) * {part / 100} }})""")
+            page.wait_for_timeout(1500 if part == 20 else 350)
+            shot = Image.open(io.BytesIO(page.screenshot(clip={"x": 150, "y": 200, "width": 900, "height": 250}))).convert("RGB")
+            # The photos are plain colors, so a big step between two neighboring columns can only be a seam.
+            step = ImageChops.difference(shot.crop((1, 0, 900, 250)), shot.crop((0, 0, 899, 250)))
+            worst = max([worst] + [high for _, high in step.getextrema()])
+        self.assertLess(worst, 10, "a straight edge shows between two photos")
 
     def test_flat_walk_for_people_who_ask_for_less_motion(self):
         page = self.open(reduced_motion="reduce")

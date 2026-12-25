@@ -196,6 +196,15 @@
           return (tex(k, uv).rgb * 2. + tex(k, uv + vec2(r.x, 0.)).rgb + tex(k, uv - vec2(r.x, 0.)).rgb
                   + tex(k, uv + vec2(0., r.y)).rgb + tex(k, uv - vec2(0., r.y)).rgb) / 6.;
         }
+        // how much of a photo shows, d pixels into an overlap L wide. n is the noise that shapes its edge, bias says which photo is in front.
+        // the noise fades out towards both ends, so the overlap always starts at nothing and ends whole, with no straight line.
+        float blend(float d, float L, float n, float bias){
+          float Fw = min(L * .9, max(30., L * .45)), t = clamp(d / L, 0., 1.);
+          float aN = smoothstep(.12, .88, t + sqrt(max(0., sin(3.14159 * t))) * n * .8);
+          float aF = smoothstep(0., Fw, d + n * Fw * 1.3 * smoothstep(0., .6, d / Fw));
+          float aB = smoothstep(L - Fw, L, d + n * Fw * 1.3 * smoothstep(0., .6, (L - d) / Fw));
+          return bias > 0. ? mix(aN, aF, bias) : mix(aN, aB, -bias);
+        }
         void main(){
           vec2 px = gl_FragCoord.xy / uDpr;
           float sx = px.x, sy = uRes.y - px.y;
@@ -216,23 +225,11 @@
             vec2 np = vec2(u, y) / uH * 1.7;
             float aIn = 1., aOut = 0.;
             bool inZ = uIn[k].x > 0. && lx < uIn[k].x;
-            if (inZ) {
-              float L = uIn[k].x, Fw = min(L * .9, max(30., L * .45)), t = lx / L;
-              float n = fbm(np + uIdx[k] * 13.1) - .5;               // each edge keeps its own shape
-              float aN = smoothstep(.12, .88, t + sqrt(sin(3.14159 * t)) * n * .8);
-              float aF = smoothstep(0., Fw, lx + n * Fw * 1.3);
-              float aB = smoothstep(L - Fw, L, lx + n * Fw * 1.3);
-              aIn = uBias[k].x > 0. ? mix(aN, aF, uBias[k].x) : mix(aN, aB, -uBias[k].x);
-            }
+            if (inZ) aIn = blend(lx, uIn[k].x, fbm(np + uIdx[k] * 13.1) - .5, uBias[k].x);               // each edge keeps its own shape
             float lxn = u - uNext[k].x;
             bool outZ = uNext[k].y > 0. && lxn > 0.;
             if (outZ) {
-              float L = uNext[k].y, Fw = min(L * .9, max(30., L * .45)), t = clamp(lxn / L, 0., 1.);
-              float n = fbm(np + (uIdx[k] + 1.) * 13.1) - .5;
-              float aN = smoothstep(.12, .88, t + sqrt(sin(3.14159 * t)) * n * .8);
-              float aF = smoothstep(0., Fw, lxn + n * Fw * 1.3);
-              float aB = smoothstep(L - Fw, L, lxn + n * Fw * 1.3);
-              aOut = uBias[k].y > 0. ? mix(aN, aF, uBias[k].y) : mix(aN, aB, -uBias[k].y);
+              aOut = blend(lxn, uNext[k].y, fbm(np + (uIdx[k] + 1.) * 13.1) - .5, uBias[k].y);
               if (aOut > .998) continue;                             // the next photo covers this point completely
             }
             vec2 uv = vec2(lx / r.z, ly / uH);                       // the whole photo, never zoomed or cropped
