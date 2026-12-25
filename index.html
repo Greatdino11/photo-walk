@@ -4,7 +4,7 @@
   <meta charset="utf-8">
   <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
   <title>Photographs</title>
-  <meta name="description" content="Photographs from walks, as one continuous panorama.">
+  <meta name="description" content="Photographs from walks.">
   <meta name="theme-color" content="#f1eee8">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -18,7 +18,7 @@
     <a href="#" class="name" id="home" data-site="name"></a>
     <nav aria-label="Views">
       <button data-view="walk" aria-pressed="true">Walk</button>
-      <button data-view="sheet" aria-pressed="false">Contact sheet</button>
+      <button data-view="sheet" aria-pressed="false">Grid</button>
       <a href="#contact" id="contact-link">Contact</a>
     </nav>
   </header>
@@ -30,31 +30,21 @@
       <div class="pin" id="pin">
         <div class="track" id="track">
           <div class="panel opening" id="opening">
-            <h1 class="title"><span class="word" data-split="series"></span><span class="year" data-split="year"></span></h1>
-            <p class="label soft rise" id="intro-count"></p>
-            <p class="label rise go">Scroll to walk <span aria-hidden="true">→</span></p>
+            <h1 class="title" data-split="series"></h1>
+            <p class="label rise go">Scroll <span aria-hidden="true">→</span></p>
           </div>
           <footer class="panel closing" id="contact">
-            <p class="label soft">End of roll</p>
-            <p class="sign" data-site="name"></p>
             <a id="email" class="email"></a>
-            <p class="label soft">© <span id="year"></span> · <span id="end-count"></span></p>
-            <button class="label again" id="again">Walk it again <span aria-hidden="true">↺</span></button>
           </footer>
         </div>
         <div class="bar label">
           <span id="walk-num" class="num"></span>
           <div class="rebate" id="rebate" aria-label="Jump to a photograph"><span class="rebate-line"><i id="walk-progress"></i></span></div>
-          <span class="soft hint">← → to step · click to open</span>
         </div>
       </div>
     </section>
 
     <section id="sheet" class="sheet" aria-label="All photographs" hidden>
-      <div class="sheet-head">
-        <h2 class="sheet-title">Contact sheet</h2>
-        <span class="label soft"><span data-site="series"></span> <span data-site="year"></span> · <span id="sheet-count"></span></span>
-      </div>
       <ol class="sheet-grid" id="sheet-grid"></ol>
     </section>
   </main>
@@ -66,7 +56,6 @@
     <button class="v-zone v-next" id="v-next" aria-label="Next photograph"></button>
     <div class="v-bar label">
       <span id="v-num"></span>
-      <span id="v-meta"></span>
       <button id="v-close">Close</button>
     </div>
   </div>

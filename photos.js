@@ -5,7 +5,6 @@
 const SITE = {
   name: "Anmol Deepak",
   series: "Walks",
-  year: "Ongoing",
   email: "anmoldeepak.cs@gmail.com",
 };
 

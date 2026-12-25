@@ -14,13 +14,9 @@
   const idx = (id) => order.indexOf(id);
 
   /* ── Text from SITE ─────────────────────────────────────── */
-  document.title = `${SITE.name}: ${SITE.series}`;
+  document.title = SITE.name;
   document.querySelectorAll("[data-site]").forEach((el) => (el.textContent = SITE[el.dataset.site] ?? ""));
   $("#email").href = `mailto:${SITE.email}`; $("#email").textContent = SITE.email;
-  $("#year").textContent = new Date().getFullYear();
-  $("#end-count").textContent = `${total} frames`;
-  $("#sheet-count").textContent = `${total} frames`;
-  $("#intro-count").textContent = `${total} frames · one walk`;
 
   const hex = (h) => [1, 3, 5].map((i) => parseInt(h.slice(i, i + 2), 16));
   const mix = (a, b, t) => "#" + hex(a).map((v, i) => Math.round(v + (hex(b)[i] - v) * t).toString(16).padStart(2, "0")).join("");
@@ -74,13 +70,8 @@
     img.addEventListener("load", show);
     if (img.complete) show();
     el.append(img);
-    const cap = document.createElement("div");
-    cap.className = "cap label";
-    cap.innerHTML = "<b></b>";
-    cap.children[0].textContent = pad2(i + 1);
-    track.insertBefore(cap, closing);
-    track.insertBefore(el, cap);
-    const s = { id, el, img, cap, x: 0, w: 0, inL: 0, inR: 0 };
+    track.insertBefore(el, closing);
+    const s = { id, el, img, x: 0, w: 0, inL: 0, inR: 0 };
     el.addEventListener("click", (e) => openViewer(id, true, shotSource(s), "walk", e.detail === 0));   // 0: Enter or space, not a click
     return s;
   });
@@ -123,11 +114,6 @@
       s.el.style.webkitMaskImage = s.el.style.maskImage = feather(s.inL, s.inR);
       Object.assign(s.el.style, { left: x + "px", top: top + "px", width: s.w + "px", height: H + "px", zIndex: i + 1 });
       x += s.w;
-    });
-    shots.forEach((s, i) => {
-      const from = s.x + s.inL, to = i < shots.length - 1 ? shots[i + 1].x : s.x + s.w - s.inR;
-      Object.assign(s.cap.style, { left: from + 6 + "px", width: Math.max(0, to - from - 12) + "px", top: top + H + 14 + "px" });
-      s.capC = (from + to) / 2;
     });
     cw = { x: x + (small ? W * 0.1 : W * 0.05), w: small ? W - edge * 2 : Math.min(W * 0.38, 620) };
     Object.assign(closing.style, { left: cw.x + "px", top: top + "px", width: cw.w + "px", height: H + "px" });
@@ -343,19 +329,17 @@
     return fading;
   }
 
-  // the click targets, captions and panels follow the curve but stay flat, so the text is always straight
+  // the click targets and panels follow the curve but stay flat, so the text is always straight
   function placeOnCurve() {
     const b = band();
     shots.forEach((s, i) => {
       const nx = shots[i + 1];
       const x0 = s.x + s.inL * 0.5, x1 = nx ? nx.x + nx.inL * 0.5 : s.x + s.w - s.inR * 0.5;
       const th = theta((x0 + x1) / 2), off = Math.abs(th) > 1.2;
-      s.el.style.visibility = s.cap.style.visibility = off ? "hidden" : "";
+      s.el.style.visibility = off ? "hidden" : "";
       if (off) return;
       const l = proj(x0), r = proj(x1), t = projY(b.top, th);
       Object.assign(s.el.style, { left: l + "px", width: r - l + "px", top: t + "px", height: projY(b.top + b.H, th) - t + "px", transform: "none" });
-      const cl = proj(s.x + s.inL + 6), cr = proj(nx ? nx.x - 6 : s.x + s.w - s.inR - 6);
-      Object.assign(s.cap.style, { left: cl + "px", width: Math.max(0, cr - cl) + "px", top: projY(b.top + b.H, theta(s.capC)) + 14 + "px", transform: "none" });
     });
     [[opening, ow], [closing, cw]].forEach(([el, box]) => {
       const c = box.x + box.w / 2, th = theta(c);
@@ -416,7 +400,6 @@
     if (e.key === "ArrowRight") { e.preventDefault(); current >= total - 1 ? goEnd(true) : goTo(current + 1, true); }
     if (e.key === "ArrowLeft") { e.preventDefault(); goTo(current - 1, true); }
   });
-  $("#again").addEventListener("click", () => window.scrollTo({ top: 0, behavior: reduce ? "instant" : "smooth" }));
   $("#contact-link").addEventListener("click", (e) => {
     e.preventDefault();
     if (document.body.classList.contains("sheet-view")) setView("walk");
@@ -426,7 +409,7 @@
   /* ── Contact sheet ──────────────────────────────────────── */
   order.forEach((id, i) => {
     const p = PHOTOS[id];
-    const li = document.createElement("li"), fig = document.createElement("figure");
+    const li = document.createElement("li");
     const btn = document.createElement("button");
     btn.className = "frame"; btn.dataset.id = id;
     btn.style.setProperty("--ph", p.color);
@@ -435,11 +418,7 @@
     img.src = `photos/thumb/${id}.jpg`; img.alt = ""; img.loading = "lazy"; img.width = p.w; img.height = p.h;
     btn.append(img);
     btn.addEventListener("click", (e) => openViewer(id, true, img, "sheet", e.detail === 0));
-    const cap = document.createElement("figcaption");
-    cap.className = "label";
-    cap.innerHTML = "<b></b>";
-    cap.children[0].textContent = pad2(i + 1);
-    fig.append(btn, cap); li.append(fig); $("#sheet-grid").append(li);
+    li.append(btn); $("#sheet-grid").append(li);
   });
 
   /* ── Views ──────────────────────────────────────────────── */
@@ -473,7 +452,6 @@
     viewer.style.setProperty("--vbg", p.night ? NIGHT : mix(PAPER, p.color, 0.28));
     viewer.style.setProperty("--vink", p.night ? "#ebe8e1" : "#1b1a18");
     $("#v-num").textContent = `${pad2(idx(id) + 1)} / ${pad2(total)}`;
-    $("#v-meta").textContent = "";
     [1, -1].forEach((d) => { new Image().src = `photos/full/${order[(idx(id) + d + total) % total]}.jpg`; });
   }
   // an animation that is cut short (closing a photo while it is still opening) is not an error
